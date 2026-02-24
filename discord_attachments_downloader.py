@@ -27,7 +27,7 @@ requests - (c) 2019 Kenneth Reitz, Apache-2.0 <https://github.com/psf/requests/b
 HELP_TEXT = '''
 Usage
 -------------------------------------
-    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace]
+    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace] [--id-only [--server-id]]
 
 Parameters:
 
@@ -38,6 +38,8 @@ Parameters:
 * `--check-updates-only` or `-u` - Exit after checking for updates
 * `--dont-check-updates` or `-du` - Don't check for updates (takes priority over --check-updates)
 * `--no-whitespace` or `-nws` - Replace whitespace in folder names with underscores
+* `--id-only` or `-id` - Only use channel and attachment IDs and indices. Put original filenames in a JSON index
+* `--server-id` or `-s` - When used with --id-only, preserves server IDs
 '''
 
 import os
@@ -54,6 +56,8 @@ import csv
 MESSAGES_DIR = "messages"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36"
 BORDER_STR = "===================="
+
+FILENAME_INDEX_NAME = "filenames.json"
 
 class text_color:
         CYAN = "\033[36m"
@@ -154,6 +158,20 @@ def check_no_whitespace_flag():
         
     return False
 
+def check_id_only_flag():
+    for arg in sys.argv:
+        if (arg == "--id-only" or arg == "-id"):
+            return True
+        
+    return False
+
+def check_preserve_server_id_flag():
+    for arg in sys.argv:
+        if (arg == "--server-id" or arg == "-s"):
+            return True
+        
+    return False
+
 def process_dir_name(dir_str):
     FORBIDDEN_CHARS = ['<', '>', '\"', '/', '\\', '|', '?', '*', ':']
     
@@ -193,6 +211,9 @@ logging = check_logging_flag()
 LOGFILE_NAME = 'dl_{}.log'.format(get_iso_time())
 
 NO_WHITESPACE = check_no_whitespace_flag()
+
+ID_ONLY = check_id_only_flag()
+PRESERVE_SERVER_PATH = check_preserve_server_id_flag() or not ID_ONLY
 
 def main():
 
@@ -319,22 +340,42 @@ def main():
                         if (channel_json_data["type"] == 11):
                             thread = True
                         
-                        # attachments\(server name) (server id)
-                        server_attachments_name = channel_json_data["guild"]["name"]
-                        server_attachments_dir_name = process_dir_name(server_attachments_name) + " " + channel_json_data["guild"]["id"]
-                        server_attachments_dir = "attachments" + get_os_dir_slash() + server_attachments_dir_name
+                        if (PRESERVE_SERVER_PATH):
+                            if (ID_ONLY):
+                                # attachments\(server id)
+                                server_attachments_dir_name = channel_json_data["guild"]["id"]
+                            else:
+                                # attachments\(server name) (server id)
+                                server_attachments_name = channel_json_data["guild"]["name"]
+                                server_attachments_dir_name = process_dir_name(server_attachments_name) + " " + channel_json_data["guild"]["id"]
+                            server_attachments_dir = "attachments" + get_os_dir_slash() + server_attachments_dir_name
+                        else:
+                            server_attachments_dir = "attachments"
 
                         # Check if the dir without the id exists (from older versions)
-                        server_attachments_dir_old = "attachments" + get_os_dir_slash() + channel_json_data["guild"]["name"]
-                        if (os.path.exists(server_attachments_dir_old)):
-                            os.rename(server_attachments_dir_old, server_attachments_dir)
+                        if (not ID_ONLY):
+                            server_attachments_dir_old = "attachments" + get_os_dir_slash() + channel_json_data["guild"]["name"]
+                            if (os.path.exists(server_attachments_dir_old)):
+                                os.rename(server_attachments_dir_old, server_attachments_dir)
                         
-                        # attachments\(server name) (server id)\(channel name)
-                        server_channel_attachments_name = channel_json_data["name"]
-                        server_channel_attachments_dir = "attachments" + get_os_dir_slash() + server_attachments_dir_name + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
+                        if (PRESERVE_SERVER_PATH and not ID_ONLY):
+                            # attachments\(server name) (server id)\(channel name)
+                            server_channel_attachments_name = channel_json_data["name"]
+                            server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
+                        else:
+                            # attachments\(channel id) - ID_ONLY
+                            # attachments\(server id)\(channel id)
+                            server_channel_attachments_name = channel_json_data["id"]
+                            server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + server_channel_attachments_name
                         
                         # Update the window title
-                        dl_display_str = "{}/{} ({}/{})".format(server_attachments_name, server_channel_attachments_name, channel_index, channels_len_str)
+                        if (PRESERVE_SERVER_PATH):
+                            if (ID_ONLY):
+                                dl_display_str = "{}/{} ({}/{})".format(server_attachments_dir_name, server_channel_attachments_name, channel_index, channels_len_str)
+                            else:
+                                dl_display_str = "{}/{} ({}/{})".format(server_attachments_name, server_channel_attachments_name, channel_index, channels_len_str)
+                        else:
+                            dl_display_str = "{} ({}/{})".format(server_channel_attachments_name, channel_index, channels_len_str)
                         update_terminal_window_title(dl_display_str)
 
                         # Print the current server and channel
@@ -371,18 +412,22 @@ def main():
 
                         dl_type = "dm"
 
-                        # attachments\(dm name)\
-                        dm_attachments_name = index_json_data[filter_channel_id(channel_dir)]
+                        if (ID_ONLY):
+                            # attachments\(channel id)\
+                            dm_attachments_name = filter_channel_id(channel_dir)
+                        else:
+                            # attachments\(dm name)\
+                            dm_attachments_name = index_json_data[filter_channel_id(channel_dir)]
 
-                        if (str(dm_attachments_name) != "None"):
+                            if (str(dm_attachments_name) != "None"):
 
-                            # Filter out the last 2 chars if using the new handles system
-                            # Else leave the discriminator in if on the old system
-                            if (dm_attachments_name[-2:] == "#0"):
-                                dm_attachments_name = dm_attachments_name[:-2]
-                            
+                                # Filter out the last 2 chars if using the new handles system
+                                # Else leave the discriminator in if on the old system
+                                if (dm_attachments_name[-2:] == "#0"):
+                                    dm_attachments_name = dm_attachments_name[:-2]
+                                
 
-                            dm_attachments_name += " " + filter_channel_id(channel_dir)
+                                dm_attachments_name += " " + filter_channel_id(channel_dir)
 
                         # Update the window title
                         dl_display_str = "{} ({}/{})".format(dm_attachments_name, channel_index, channels_len_str)                
@@ -399,7 +444,7 @@ def main():
                             valid = True
 
                         # Check if valid
-                        if (str(dm_attachments_name) == "None"):
+                        if (str(dm_attachments_name) == "None" and not ID_ONLY):
                             print_log(BORDER_STR)
                             print_log("ID #{} is empty".format(dl_display_str))
                             print_current_time()
@@ -419,9 +464,12 @@ def main():
                             print_current_time()
                             print_log(BORDER_STR)
 
-                            #server_channel_attachments_name = channel_json_data["name"]
-                            server_channel_attachments_dir = "attachments" + get_os_dir_slash() + process_dir_name(dm_attachments_name) + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
-                            server_attachments_dir = "attachments" + get_os_dir_slash() + process_dir_name(dm_attachments_name)
+                            if (ID_ONLY):
+                                server_attachments_dir = "attachments" + get_os_dir_slash() + dm_attachments_name
+                            else:
+                                #server_channel_attachments_name = channel_json_data["name"]
+                                server_channel_attachments_dir = "attachments" + get_os_dir_slash() + process_dir_name(dm_attachments_name) + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
+                                server_attachments_dir = "attachments" + get_os_dir_slash() + process_dir_name(dm_attachments_name)
 
                             valid = True
 
@@ -447,6 +495,7 @@ def main():
 
 
                         attachments_list = []
+                        filenames_dict = {}
 
                         if (has_csv):
 
@@ -497,7 +546,11 @@ def main():
 
                         for attachment in attachments_list:
 
-                            file_name = attachment.msg_id + "_" + attachment.file_index + "_" + attachment.file_ext
+                            if (ID_ONLY):
+                                file_name = attachment.msg_id + "_" + attachment.file_index
+                                filenames_dict[file_name] = attachment.file_ext
+                            else:
+                                file_name = attachment.msg_id + "_" + attachment.file_index + "_" + attachment.file_ext
                             
                             file_path = ""
 
@@ -545,6 +598,13 @@ def main():
                             else:
                                 print_log("- File already exists")
                             
+                        if (ID_ONLY and len(attachments_list) > 0):
+                            if (dl_type == "server"):
+                                filename_index_path = server_channel_attachments_dir + get_os_dir_slash() + FILENAME_INDEX_NAME
+                            elif (dl_type == "dm"):
+                                filename_index_path = server_attachments_dir + get_os_dir_slash() + FILENAME_INDEX_NAME
+                            with open(filename_index_path, 'w', encoding='utf-8', errors='replace') as filename_index_file:
+                                json.dump(filenames_dict, filename_index_file)
 
                     if (has_csv):
                         channel_csv_file.close()
