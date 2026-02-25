@@ -1,6 +1,10 @@
 Changelog
 ========================
 
+v1.6.0 (2026-02-DD)
+------------------------
+* Added ID-only mode (--id-only and --server-id) (by Leonid Mina - https://github.com/previousserver)
+
 v1.5.3 (2025-10-19)
 ------------------------
 * Fixed an issue related to the build process (py zipapp wasn't building correctly)

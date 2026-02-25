@@ -6,7 +6,7 @@ No selfbot or login required.
 
 Usage
 -------------------------------------
-    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace]
+    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace] [--id-only [--server-id]]
 
 Parameters:
 
@@ -17,6 +17,8 @@ Parameters:
 * `--check-updates-only` or `-u` - Exit after checking for updates
 * `--dont-check-updates` or `-du` - Don't check for updates (takes priority over --check-updates)
 * `--no-whitespace` or `-nws` - Replace whitespace in folder names with underscores
+* `--id-only` or `-id` - Only use channel and attachment IDs and indices. Put original filenames in a JSON index
+* `--server-id` or `-s` - When used with --id-only, preserves server IDs
 
 How to use
 -------------------------------------
@@ -27,6 +29,6 @@ The files will be downloaded to `attachments/`
 
 Copyright
 -------------------------------------
-(c) 2023-2025 Gregory Karastergios
+(c) 2023-2026 Gregory Karastergios
 
 This program is distributed under the ISC License. See LICENSE.txt for more details.
