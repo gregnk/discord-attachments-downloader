@@ -209,7 +209,7 @@ def main():
 
             print_log("Channels: " + channels_len_str)
 
-            channel_index = flags.index
+            channel_index = flags.index if flags.index is not None else 0
             channel_index_1 = channel_index + 1
 
             # Check if the index is a valid number
