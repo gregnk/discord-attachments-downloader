@@ -88,7 +88,6 @@ def print_log(msg, end='\n', flush=False):
         with open(LOGFILE_NAME, 'a', encoding="utf-8") as f:
             f.write(msg + end)
 
-# TODO: Streamline the flag functions
 def parse_flags():
     flag_parser = argparse.ArgumentParser(prog="discord-attachments-downloader")
     flag_parser.add_argument("-i", "--index", nargs=1,
