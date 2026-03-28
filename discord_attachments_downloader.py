@@ -24,23 +24,6 @@ LICENSES_3RDPARTY_TEXT = '''
 requests - (c) 2019 Kenneth Reitz, Apache-2.0 <https://github.com/psf/requests/blob/main/LICENSE>
 '''
 
-HELP_TEXT = '''
-Usage
--------------------------------------
-    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace] [--id-only [--server-id]]
-
-Parameters:
-
-* `--index (index)` or `-i (index)` - Specifies which part of the channel list the downloader should start at
-* `--log` or `-l` - Enables logging the output to file
-* `--help` or `-h` - Display help and then exit
-* `--licenses` - Display third-party license notices and then exit
-* `--check-updates-only` or `-u` - Exit after checking for updates
-* `--dont-check-updates` or `-du` - Don't check for updates (takes priority over --check-updates)
-* `--no-whitespace` or `-nws` - Replace whitespace in folder names with underscores
-* `--id-only` or `-id` - Only use channel and attachment IDs and indices. Put original filenames in a JSON index
-* `--server-id` or `-s` - When used with --id-only, preserves server IDs
-'''
 
 import argparse
 import os
