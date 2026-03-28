@@ -186,8 +186,8 @@ def main():
         print_log(LICENSES_3RDPARTY_TEXT)
         
     elif (flags.check_updates_only):
-        if (not flags.dont_check_updates):
-            sys.exit()
+        # Updates have been already checked
+        sys.exit()
 
     else:
         time.sleep(1)
