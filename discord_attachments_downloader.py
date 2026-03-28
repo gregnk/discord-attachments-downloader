@@ -203,13 +203,12 @@ def main():
             # Get each subdir in the messages dir
             channels = [ f.path for f in os.scandir(MESSAGES_DIR) if f.is_dir() ]
 
-            channel_len = len(channels) - 1
+            channel_len = len(channels)
             channels_len_str = str(channel_len)
 
             print_log("Channels: " + channels_len_str)
 
             channel_index = flags.index if flags.index is not None else 0
-            channel_index_1 = channel_index + 1
 
             # Check if the index is a valid number
             if (channel_index > channel_len):
@@ -340,23 +339,22 @@ def main():
                     elif channel_json_data.get("recipients") != None:
 
                         dl_type = "dm"
+                        dm_visible_name = index_json_data[filter_channel_id(channel_dir)]
 
-                        if (flags.id_only):
+                        if (flags.id_only or str(dm_visible_name) == "None"):
                             # attachments\(channel id)\
                             dm_attachments_name = filter_channel_id(channel_dir)
                         else:
                             # attachments\(dm name)\
-                            dm_attachments_name = index_json_data[filter_channel_id(channel_dir)]
 
-                            if (str(dm_attachments_name) != "None"):
+                            dm_attachments_name = dm_visible_name
 
-                                # Filter out the last 2 chars if using the new handles system
-                                # Else leave the discriminator in if on the old system
-                                if (dm_attachments_name[-2:] == "#0"):
-                                    dm_attachments_name = dm_attachments_name[:-2]
-                                
+                            # Filter out the last 2 chars if using the new handles system
+                            # Else leave the discriminator in if on the old system
+                            if (dm_attachments_name[-2:] == "#0"):
+                                dm_attachments_name = dm_attachments_name[:-2]
 
-                                dm_attachments_name += " " + filter_channel_id(channel_dir)
+                            dm_attachments_name += " " + filter_channel_id(channel_dir)
 
                         # Update the window title
                         dl_display_str = "{} ({}/{})".format(dm_attachments_name, channel_index, channels_len_str)                
@@ -373,13 +371,13 @@ def main():
                             valid = True
 
                         # Check if valid
-                        if (str(dm_attachments_name) == "None" and not flags.id_only):
+                        if (str(dm_visible_name) == "None" and not flags.id_only):
                             print_log(BORDER_STR)
                             print_log("ID #{} is empty".format(dl_display_str))
                             print_current_time()
                             print_log(BORDER_STR)
 
-                        elif (has_csv == False and has_json == False):
+                        if (has_csv == False and has_json == False):
                             print_log(BORDER_STR)
                             print_log("Neither {}{}messages.csv or {}{}messages.csv exists".format(channel_dir, get_os_dir_slash()))
                             print_current_time()
@@ -393,7 +391,7 @@ def main():
                             print_current_time()
                             print_log(BORDER_STR)
 
-                            if (flags.id_only):
+                            if (flags.id_only or str(dm_visible_name) == "None"):
                                 server_attachments_dir = "attachments" + get_os_dir_slash() + dm_attachments_name
                             else:
                                 #server_channel_attachments_name = channel_json_data["name"]
@@ -539,7 +537,6 @@ def main():
                         channel_csv_file.close()
                         
                     channel_index += 1
-                    channel_index_1 += 1
                     
                 print_log(BORDER_STR)
                 print_log("Done")
