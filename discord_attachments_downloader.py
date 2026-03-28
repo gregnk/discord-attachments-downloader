@@ -247,6 +247,7 @@ def main():
                     server_channel_attachments_dir = ""
 
                     # Control vars
+                    preserve_server_path = not flags.id_only or flags.server_id
                     has_csv = False
                     has_json = False
                     valid = False
@@ -269,7 +270,7 @@ def main():
                         if (channel_json_data["type"] == 11):
                             thread = True
                         
-                        if (PRESERVE_SERVER_PATH):
+                        if (preserve_server_path):
                             if (flags.id_only):
                                 # attachments\(server id)
                                 server_attachments_dir_name = channel_json_data["guild"]["id"]
@@ -287,7 +288,7 @@ def main():
                             if (os.path.exists(server_attachments_dir_old)):
                                 os.rename(server_attachments_dir_old, server_attachments_dir)
                         
-                        if (PRESERVE_SERVER_PATH and not flags.id_only):
+                        if (preserve_server_path and not flags.id_only):
                             # attachments\(server name) (server id)\(channel name)
                             server_channel_attachments_name = channel_json_data["name"]
                             server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
@@ -298,7 +299,7 @@ def main():
                             server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + server_channel_attachments_name
                         
                         # Update the window title
-                        if (PRESERVE_SERVER_PATH):
+                        if (preserve_server_path):
                             if (flags.id_only):
                                 dl_display_str = "{}/{} ({}/{})".format(server_attachments_dir_name, server_channel_attachments_name, channel_index, channels_len_str)
                             else:
@@ -548,5 +549,4 @@ def main():
 
 if __name__ == '__main__':
     flags = parse_flags()
-    PRESERVE_SERVER_PATH = flags.server_id or not flags.id_only
     main()
