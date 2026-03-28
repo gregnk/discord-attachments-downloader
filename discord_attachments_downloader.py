@@ -42,6 +42,7 @@ Parameters:
 * `--server-id` or `-s` - When used with --id-only, preserves server IDs
 '''
 
+import argparse
 import os
 import sys
 from datetime import datetime
@@ -105,6 +106,26 @@ def print_log(msg, end='\n', flush=False):
             f.write(msg + end)
 
 # TODO: Streamline the flag functions
+def parse_flags():
+    flag_parser = argparse.ArgumentParser(prog="discord-attachments-downloader")
+    flag_parser.add_argument("-i", "--index", nargs=1,
+                             help="specify which part of the channel list the downloader should start at")
+    flag_parser.add_argument("-l", "--log", action="store_true",
+                             help="enable logging the output to file")
+    flag_parser.add_argument("-nws", "--no-whitespace", action="store_true",
+                             help="replace whitespace in folder names with underscores")
+    flag_parser.add_argument("-id", "--id-only", action="store_true",
+                             help="only use channel and attachment IDs and indices. Put original filenames in a JSON index")
+    flag_parser.add_argument("-s", "--server-id", action="store_true",
+                             help="when used with -id, preserves server IDs")
+    flag_parser.add_argument("-u", "--check-updates-only", action="store_true",
+                             help="exit after checking for updates")
+    flag_parser.add_argument("-du", "--dont-check-updates", action="store_true",
+                             help="don't check for updates (takes priority over -u)")
+    flag_parser.add_argument("--licenses", action="store_true",
+                             help="show third-party license notices and then exit")
+    return flag_parser.parse_args()
+
 def get_channel_index():
     if (len(sys.argv) >= 2):
         arg_index = 0
@@ -219,6 +240,8 @@ def main():
 
     # TODO: Streamline the updating of license files
     print_log(LICENSE_TEXT)
+
+    flags = parse_flags()
 
     if (check_no_update_flag() == False):
         # Check for updates
