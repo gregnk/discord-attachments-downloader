@@ -24,24 +24,8 @@ LICENSES_3RDPARTY_TEXT = '''
 requests - (c) 2019 Kenneth Reitz, Apache-2.0 <https://github.com/psf/requests/blob/main/LICENSE>
 '''
 
-HELP_TEXT = '''
-Usage
--------------------------------------
-    discord-attachments-downloader [--index] (index) [--log] [--no-whitespace] [--id-only [--server-id]]
 
-Parameters:
-
-* `--index (index)` or `-i (index)` - Specifies which part of the channel list the downloader should start at
-* `--log` or `-l` - Enables logging the output to file
-* `--help` or `-h` - Display help and then exit
-* `--licenses` - Display third-party license notices and then exit
-* `--check-updates-only` or `-u` - Exit after checking for updates
-* `--dont-check-updates` or `-du` - Don't check for updates (takes priority over --check-updates)
-* `--no-whitespace` or `-nws` - Replace whitespace in folder names with underscores
-* `--id-only` or `-id` - Only use channel and attachment IDs and indices. Put original filenames in a JSON index
-* `--server-id` or `-s` - When used with --id-only, preserves server IDs
-'''
-
+import argparse
 import os
 import sys
 from datetime import datetime
@@ -97,80 +81,33 @@ def print_log(msg, end='\n', flush=False):
 
     print(msg, end=end, flush=flush)
 
-    if (logging):
+    if (flags.log):
         # Remove color codes when outputting to file
         msg = re.sub(r"\033\[[\d\w]{1,3}", "", msg)
 
         with open(LOGFILE_NAME, 'a', encoding="utf-8") as f:
             f.write(msg + end)
 
-# TODO: Streamline the flag functions
-def get_channel_index():
-    if (len(sys.argv) >= 2):
-        arg_index = 0
-        for arg in sys.argv:
-            if (arg == "--index" or arg == "-i"):
-                return sys.argv[arg_index + 1]
-                
-            arg_index += 1
-    
-    return 0
+def parse_flags():
+    flag_parser = argparse.ArgumentParser(prog="discord-attachments-downloader")
+    flag_parser.add_argument("-i", "--index", nargs=1,
+                             help="specify which part of the channel list the downloader should start at")
+    flag_parser.add_argument("-l", "--log", action="store_true",
+                             help="enable logging the output to file")
+    flag_parser.add_argument("-nws", "--no-whitespace", action="store_true",
+                             help="replace whitespace in folder names with underscores")
+    flag_parser.add_argument("-id", "--id-only", action="store_true",
+                             help="only use channel and attachment IDs and indices. Put original filenames in a JSON index")
+    flag_parser.add_argument("-s", "--server-id", action="store_true",
+                             help="when used with -id, preserves server IDs")
+    flag_parser.add_argument("-u", "--check-updates-only", action="store_true",
+                             help="exit after checking for updates")
+    flag_parser.add_argument("-du", "--dont-check-updates", action="store_true",
+                             help="don't check for updates (takes priority over -u)")
+    flag_parser.add_argument("--licenses", action="store_true",
+                             help="show third-party license notices and then exit")
+    return flag_parser.parse_args()
 
-def check_logging_flag():
-    for arg in sys.argv:
-        if (arg == "--log" or arg == "-l"):
-            return True
-        
-    return False
-
-def check_licenses_flag():
-    for arg in sys.argv:
-        if (arg == "--licenses"):
-            return True
-        
-    return False
-
-def check_help_flag():
-    for arg in sys.argv:
-        if (arg == "--help" or arg == "-h"):
-            return True
-        
-    return False
-
-def check_update_flag():
-    for arg in sys.argv:
-        if (arg == "--check-updates" or arg == "-u"):
-            return True
-        
-    return False
-
-def check_no_update_flag():
-    for arg in sys.argv:
-        if (arg == "--dont-check-updates" or arg == "-du"):
-            return True
-        
-    return False
-
-def check_no_whitespace_flag():
-    for arg in sys.argv:
-        if (arg == "--no-whitespace" or arg == "-nws"):
-            return True
-        
-    return False
-
-def check_id_only_flag():
-    for arg in sys.argv:
-        if (arg == "--id-only" or arg == "-id"):
-            return True
-        
-    return False
-
-def check_preserve_server_id_flag():
-    for arg in sys.argv:
-        if (arg == "--server-id" or arg == "-s"):
-            return True
-        
-    return False
 
 def process_dir_name(dir_str):
     FORBIDDEN_CHARS = ['<', '>', '\"', '/', '\\', '|', '?', '*', ':']
@@ -178,7 +115,7 @@ def process_dir_name(dir_str):
     for char in FORBIDDEN_CHARS:
         dir_str = dir_str.replace(char, "-")
     
-    if (NO_WHITESPACE):
+    if (flags.no_whitespace):
         dir_str = dir_str.replace(" ", "_")
 
     return dir_str
@@ -206,23 +143,17 @@ def update_terminal_window_title(window_title):
             dummy = 0
 
 # Enable logging if the flag is passed
-logging = check_logging_flag()
 
 LOGFILE_NAME = 'dl_{}.log'.format(get_iso_time())
-
-NO_WHITESPACE = check_no_whitespace_flag()
-
-ID_ONLY = check_id_only_flag()
-PRESERVE_SERVER_PATH = check_preserve_server_id_flag() or not ID_ONLY
 
 def main():
 
     # TODO: Streamline the updating of license files
     print_log(LICENSE_TEXT)
 
-    if (check_no_update_flag() == False):
+    if (not flags.dont_check_updates):
         # Check for updates
-        UPDATE_ERR_STR = color_str("=== WARNING: Could not check for updates", text_color.YELLOW) if (check_update_flag() == False)  \
+        UPDATE_ERR_STR = color_str("=== WARNING: Could not check for updates", text_color.YELLOW) if (not flags.check_updates_only)  \
             else color_str("=== ERROR: Could not check for updates", text_color.RED)
 
         try:
@@ -250,15 +181,12 @@ def main():
             print_log(UPDATE_ERR_STR)
             print_log(traceback.print_exc())
 
-    if (check_licenses_flag()):
+    if (flags.licenses):
         print_log(LICENSES_3RDPARTY_TEXT)
-
-    elif (check_help_flag()):   
-        print_log(HELP_TEXT)
         
-    elif (check_update_flag()):
-        if (check_no_update_flag() == False):
-            sys.exit()
+    elif (flags.check_updates_only):
+        # Updates have been already checked
+        sys.exit()
 
     else:
         time.sleep(1)
@@ -275,13 +203,12 @@ def main():
             # Get each subdir in the messages dir
             channels = [ f.path for f in os.scandir(MESSAGES_DIR) if f.is_dir() ]
 
-            channel_len = len(channels) - 1
+            channel_len = len(channels)
             channels_len_str = str(channel_len)
 
             print_log("Channels: " + channels_len_str)
 
-            channel_index = get_channel_index()
-            channel_index_1 = channel_index + 1
+            channel_index = flags.index if flags.index is not None else 0
 
             # Check if the index is a valid number
             if (channel_index > channel_len):
@@ -318,6 +245,7 @@ def main():
                     server_channel_attachments_dir = ""
 
                     # Control vars
+                    preserve_server_path = not flags.id_only or flags.server_id
                     has_csv = False
                     has_json = False
                     valid = False
@@ -340,8 +268,8 @@ def main():
                         if (channel_json_data["type"] == 11):
                             thread = True
                         
-                        if (PRESERVE_SERVER_PATH):
-                            if (ID_ONLY):
+                        if (preserve_server_path):
+                            if (flags.id_only):
                                 # attachments\(server id)
                                 server_attachments_dir_name = channel_json_data["guild"]["id"]
                             else:
@@ -353,12 +281,12 @@ def main():
                             server_attachments_dir = "attachments"
 
                         # Check if the dir without the id exists (from older versions)
-                        if (not ID_ONLY):
+                        if (not flags.id_only):
                             server_attachments_dir_old = "attachments" + get_os_dir_slash() + channel_json_data["guild"]["name"]
                             if (os.path.exists(server_attachments_dir_old)):
                                 os.rename(server_attachments_dir_old, server_attachments_dir)
                         
-                        if (PRESERVE_SERVER_PATH and not ID_ONLY):
+                        if (preserve_server_path and not flags.id_only):
                             # attachments\(server name) (server id)\(channel name)
                             server_channel_attachments_name = channel_json_data["name"]
                             server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + process_dir_name(server_channel_attachments_name) + "_" + filter_channel_id(channel_dir)
@@ -369,8 +297,8 @@ def main():
                             server_channel_attachments_dir = server_attachments_dir + get_os_dir_slash() + server_channel_attachments_name
                         
                         # Update the window title
-                        if (PRESERVE_SERVER_PATH):
-                            if (ID_ONLY):
+                        if (preserve_server_path):
+                            if (flags.id_only):
                                 dl_display_str = "{}/{} ({}/{})".format(server_attachments_dir_name, server_channel_attachments_name, channel_index, channels_len_str)
                             else:
                                 dl_display_str = "{}/{} ({}/{})".format(server_attachments_name, server_channel_attachments_name, channel_index, channels_len_str)
@@ -411,23 +339,22 @@ def main():
                     elif channel_json_data.get("recipients") != None:
 
                         dl_type = "dm"
+                        dm_visible_name = index_json_data[filter_channel_id(channel_dir)]
 
-                        if (ID_ONLY):
+                        if (flags.id_only or str(dm_visible_name) == "None"):
                             # attachments\(channel id)\
                             dm_attachments_name = filter_channel_id(channel_dir)
                         else:
                             # attachments\(dm name)\
-                            dm_attachments_name = index_json_data[filter_channel_id(channel_dir)]
 
-                            if (str(dm_attachments_name) != "None"):
+                            dm_attachments_name = dm_visible_name
 
-                                # Filter out the last 2 chars if using the new handles system
-                                # Else leave the discriminator in if on the old system
-                                if (dm_attachments_name[-2:] == "#0"):
-                                    dm_attachments_name = dm_attachments_name[:-2]
-                                
+                            # Filter out the last 2 chars if using the new handles system
+                            # Else leave the discriminator in if on the old system
+                            if (dm_attachments_name[-2:] == "#0"):
+                                dm_attachments_name = dm_attachments_name[:-2]
 
-                                dm_attachments_name += " " + filter_channel_id(channel_dir)
+                            dm_attachments_name += " " + filter_channel_id(channel_dir)
 
                         # Update the window title
                         dl_display_str = "{} ({}/{})".format(dm_attachments_name, channel_index, channels_len_str)                
@@ -444,13 +371,13 @@ def main():
                             valid = True
 
                         # Check if valid
-                        if (str(dm_attachments_name) == "None" and not ID_ONLY):
+                        if (str(dm_visible_name) == "None" and not flags.id_only):
                             print_log(BORDER_STR)
                             print_log("ID #{} is empty".format(dl_display_str))
                             print_current_time()
                             print_log(BORDER_STR)
 
-                        elif (has_csv == False and has_json == False):
+                        if (has_csv == False and has_json == False):
                             print_log(BORDER_STR)
                             print_log("Neither {}{}messages.csv or {}{}messages.csv exists".format(channel_dir, get_os_dir_slash()))
                             print_current_time()
@@ -464,7 +391,7 @@ def main():
                             print_current_time()
                             print_log(BORDER_STR)
 
-                            if (ID_ONLY):
+                            if (flags.id_only or str(dm_visible_name) == "None"):
                                 server_attachments_dir = "attachments" + get_os_dir_slash() + dm_attachments_name
                             else:
                                 #server_channel_attachments_name = channel_json_data["name"]
@@ -546,7 +473,7 @@ def main():
 
                         for attachment in attachments_list:
 
-                            if (ID_ONLY):
+                            if (flags.id_only):
                                 file_name = attachment.msg_id + "_" + attachment.file_index
                                 filenames_dict[file_name] = attachment.file_ext
                             else:
@@ -598,7 +525,7 @@ def main():
                             else:
                                 print_log("- File already exists")
                             
-                        if (ID_ONLY and len(attachments_list) > 0):
+                        if (flags.id_only and len(attachments_list) > 0):
                             if (dl_type == "server"):
                                 filename_index_path = server_channel_attachments_dir + get_os_dir_slash() + FILENAME_INDEX_NAME
                             elif (dl_type == "dm"):
@@ -610,7 +537,6 @@ def main():
                         channel_csv_file.close()
                         
                     channel_index += 1
-                    channel_index_1 += 1
                     
                 print_log(BORDER_STR)
                 print_log("Done")
@@ -618,4 +544,5 @@ def main():
                 print_log(BORDER_STR)
 
 if __name__ == '__main__':
+    flags = parse_flags()
     main()
