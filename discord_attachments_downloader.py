@@ -1,5 +1,5 @@
 LICENSE_TEXT = '''
-discord-attachments-downloader v1.5.3 (2025-10-19)
+discord-attachments-downloader v1.6.0 (2026-03-31)
 https://github.com/gregnk/discord-attachments-downloader
 
 Copyright (c) 2023-2026 Gregory Karastergios & Contributors
