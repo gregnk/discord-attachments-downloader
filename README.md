@@ -29,6 +29,6 @@ The files will be downloaded to `attachments/`
 
 Copyright
 -------------------------------------
-(c) 2023-2026 Gregory Karastergios
+(c) 2023-2026 Gregory Karastergios & Contributors
 
 This program is distributed under the ISC License. See LICENSE.txt for more details.
