@@ -1,9 +1,11 @@
 Changelog
 ========================
 
-v1.6.0 (2026-02-DD)
+v1.6.0 (2026-03-31)
 ------------------------
 * Added ID-only mode (--id-only and --server-id) (by Leonid Mina - https://github.com/previousserver)
+* Streamlined args code (by Kamil Kalata - https://github.com/kkalata)
+* Added an ID only fallback for when a DM does not have a name (by Kamil Kalata - https://github.com/kkalata)
 
 v1.5.3 (2025-10-19)
 ------------------------
